@@ -1,0 +1,89 @@
+// Supabase Edge Function: order-notify
+// Emails the owner the moment a patient submits payment, and again when payment is confirmed.
+// Secrets needed: RESEND_API_KEY, NOTIFY_EMAIL (comma-separated allowed), WEBHOOK_SECRET
+// Optional: FROM_EMAIL (default "RareMed Orders <onboarding@resend.dev>"), SITE_URL
+
+const esc = (v: unknown) =>
+  String(v ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+const naira = (n: unknown) => "₦" + Number(n || 0).toLocaleString("en-NG");
+
+Deno.serve(async (req) => {
+  if (req.headers.get("x-webhook-secret") !== Deno.env.get("WEBHOOK_SECRET")) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  let o: any;
+  try { o = await req.json(); } catch { return new Response("Bad request", { status: 400 }); }
+
+  const paid = o.status === "paid";
+  const site = Deno.env.get("SITE_URL") || "https://raremedsupply.com.ng";
+  const to = (Deno.env.get("NOTIFY_EMAIL") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const from = Deno.env.get("FROM_EMAIL") || "RareMed Orders <onboarding@resend.dev>";
+  const send = async (subject: string, html: string) => {
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from, to, subject, html }),
+    });
+    return new Response(await r.text(), { status: r.ok ? 200 : 502 });
+  };
+
+  // ₦500 "Talk to a pharmacist" consultation payments
+  if (o.kind === "call") {
+    const amt = naira(o.pay_amount || 500);
+    const subj = paid
+      ? `✅ ${amt} consultation PAID · call ${o.name}`
+      : `💬 Consultation payment submitted · confirm ${amt} · ${o.name}`;
+    const head = paid
+      ? "Consultation payment confirmed. A pharmacist can call this patient now."
+      : "A patient says they paid for a pharmacist call. Check your bank and confirm.";
+    const callHtml = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#0f1f3d">
+      <div style="background:${paid ? "#059669" : "#1d4ed8"};color:#fff;padding:18px 20px;border-radius:14px 14px 0 0">
+        <div style="font-size:13px;opacity:.9">RareMed Supply · Talk to a pharmacist</div>
+        <div style="font-size:20px;font-weight:700;margin-top:4px">${esc(head)}</div></div>
+      <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 14px 14px;padding:18px 20px">
+        <p style="font-size:26px;font-weight:800;margin:0">${amt}</p>
+        <table style="width:100%;font-size:14px;line-height:1.7;margin-top:10px">
+          <tr><td style="color:#64748b;width:110px">Patient</td><td><b>${esc(o.name)}</b></td></tr>
+          <tr><td style="color:#64748b">Phone</td><td><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></td></tr>
+          <tr><td style="color:#64748b">Call type</td><td>${esc(o.call_type)}</td></tr>
+          <tr><td style="color:#64748b">Payer name</td><td>${esc(o.payer_name)}</td></tr>
+          <tr><td style="color:#64748b">Reference</td><td>${esc(o.pay_reference)}</td></tr>
+          <tr><td style="color:#64748b">Concern</td><td>${esc(o.topic)}</td></tr>
+        </table>
+        <a href="${site}/staff" style="display:inline-block;margin-top:14px;background:#0f1f3d;color:#fff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:700">Open staff portal</a>
+      </div></div>`;
+    return await send(subj, callHtml);
+  }
+
+  const subject = paid
+    ? `✅ PAID · start processing ${o.code} · ${naira(o.total)}`
+    : `💰 Payment submitted · confirm ${o.code} · ${naira(o.total)}`;
+  const headline = paid
+    ? "Payment confirmed. Start processing this order now."
+    : "A patient says they have paid. Check your bank and confirm the payment.";
+  const items = Array.isArray(o.items) ? o.items : [];
+  const link = `${site}/staff`;
+
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#0f1f3d">
+    <div style="background:${paid ? "#059669" : "#1d4ed8"};color:#fff;padding:18px 20px;border-radius:14px 14px 0 0">
+      <div style="font-size:13px;opacity:.9">RareMed Supply</div>
+      <div style="font-size:20px;font-weight:700;margin-top:4px">${esc(headline)}</div>
+    </div>
+    <div style="border:1px solid #e2e8f0;border-top:none;border-radius:0 0 14px 14px;padding:18px 20px">
+      <p style="font-size:26px;font-weight:800;margin:0">${naira(o.total)}</p>
+      <p style="margin:4px 0 14px;color:#64748b">Order <b>${esc(o.code)}</b>${o.payer_name ? " · Payer: <b>" + esc(o.payer_name) + "</b>" : ""}</p>
+      <table style="width:100%;font-size:14px;line-height:1.7">
+        <tr><td style="color:#64748b;width:90px">Customer</td><td><b>${esc(o.customer_name)}</b></td></tr>
+        <tr><td style="color:#64748b">Phone</td><td><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></td></tr>
+        <tr><td style="color:#64748b">Deliver to</td><td>${esc(o.address)}, ${esc(o.city)}, ${esc(o.state)}${o.landmark ? " (" + esc(o.landmark) + ")" : ""}</td></tr>
+        ${o.notes ? `<tr><td style="color:#64748b">Notes</td><td>${esc(o.notes)}</td></tr>` : ""}
+      </table>
+      ${items.length ? `<div style="background:#f8fafc;border:1px dashed #e2e8f0;border-radius:10px;padding:12px;margin:14px 0;font-size:14px;line-height:1.8">
+        ${items.map((c: any) => `${esc(c.qty)}× <b>${esc(c.name)}</b> ${esc(c.strength || "")}`).join("<br>")}
+        <br><span style="color:#64748b">Delivery fee: ${naira(o.delivery_fee)}</span></div>` : ""}
+      <a href="${link}" style="display:inline-block;background:#0f1f3d;color:#fff;text-decoration:none;padding:13px 22px;border-radius:10px;font-weight:700">Open staff portal</a>
+    </div></div>`;
+
+  return await send(subject, html);
+});
