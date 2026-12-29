@@ -8184,7 +8184,7 @@ function toast(msg) {
   /* Always pick up new versions of the site: re-check the service worker,
      clear old saved copies once per release, and reload when a new one takes over. */
   if ('serviceWorker' in navigator) {
-    var RM_BUILD = 'v44-statefix', rmHad = !!navigator.serviceWorker.controller, rmReloaded = false;
+    var RM_BUILD = 'v45-delete', rmHad = !!navigator.serviceWorker.controller, rmReloaded = false;
     window.addEventListener('load', function() {
       navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function(r) { if (r && r.update) r.update(); }).catch(function() {});
       var seen = null; try { seen = localStorage.getItem('rm_build'); } catch (e) {}
