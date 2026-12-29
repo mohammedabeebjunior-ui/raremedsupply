@@ -11432,7 +11432,16 @@ async function admin(){
    +'<button class="btn btn-primary btn-block" id="cSave">Save drug</button>'+field('cFind','Search the catalogue')+'<div id="cList"></div>';
   $('cCat').onchange=function(){$('cNew').style.display=this.value==='__new'?'':'none'};$('cSave').onclick=save;$('cFind').oninput=list;list();
   $('cList').onclick=async function(e){
-    var t=e.target.dataset,d=rows.find(function(x){return x.id===(t.edit||t.hide)});if(!d)return;
+    var t=e.target.dataset,d=rows.find(function(x){return String(x.id)===(t.edit||t.hide||t.del)});if(!d)return;
+    if(t.del){
+      if(!confirm('Permanently delete '+d.name+' '+(d.strength||'')+'? Every pharmacy listing of it is removed too. This cannot be undone.'))return;
+      var btn=e.target;btn.disabled=true;
+      var a=await sb.from('shop_products').delete().eq('catalog_id',d.id);
+      if(a.error){btn.disabled=false;toast('Could not delete: '+a.error.message);return}
+      var b=await sb.from('drug_catalog').delete().eq('id',d.id).select('id');
+      if(b.error||!b.data.length){btn.disabled=false;toast('Could not delete the drug'+(b.error?': '+b.error.message:'. Check the delete permission in Supabase.'));return}
+      toast('Drug deleted');admin();return
+    }
     if(t.hide){var x=await sb.from('drug_catalog').update({active:!d.active}).eq('id',d.id);if(x.error)toast(x.error.message);else admin();return}
     editing=d;$('cTitle').textContent='Edit '+d.name;$('cName').value=d.name;$('cStr').value=d.strength||'';$('cDose').value=d.dose||'';$('cCat').value=d.category;$('cNew').style.display='none';$('cRx').checked=d.rx_required;
     $('cTitle').scrollIntoView();
@@ -11441,7 +11450,7 @@ async function admin(){
 function list(){
   var q=$('cFind').value.trim().toLowerCase();
   $('cList').innerHTML=rows.filter(function(d){return text(d).indexOf(q)>-1}).map(function(d){
-    return '<div class="drug-item">'+img(d.image_url)+'<div class="di-info"><div class="di-name">'+E(d.name)+' '+E(d.strength)+'</div><div class="di-meta">'+E(d.category)+(d.active?'':' (hidden)')+'</div></div><div class="di-right"><button class="btn btn-ghost btn-sm" data-edit="'+E(d.id)+'">Edit</button><button class="btn btn-ghost btn-sm" data-hide="'+E(d.id)+'">'+(d.active?'Hide':'Show')+'</button></div></div>';
+    return '<div class="drug-item">'+img(d.image_url)+'<div class="di-info"><div class="di-name">'+E(d.name)+' '+E(d.strength)+'</div><div class="di-meta">'+E(d.category)+(d.active?'':' (hidden)')+'</div></div><div class="di-right"><button class="btn btn-ghost btn-sm" data-edit="'+E(d.id)+'">Edit</button><button class="btn btn-ghost btn-sm" data-hide="'+E(d.id)+'">'+(d.active?'Hide':'Show')+'</button><button class="btn btn-red btn-sm" data-del="'+E(d.id)+'">Delete</button></div></div>';
   }).join('')||'<p>No drugs found.</p>';
 }
 async function save(){
