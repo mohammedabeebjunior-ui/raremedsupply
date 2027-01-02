@@ -357,6 +357,7 @@ def drug_page(d, related):
 {sec("Get help if", d.get("seek_help"), "help")}
 <div class="cta">
 <a class="btn" href="/?q={q}">Find pharmacies near you that have {esc(name)}</a>
+<a class="btn alt" href="/buy/">Order medicines</a>
 <a class="btn alt" href="/?talk=1">Talk to a pharmacist</a>
 </div>
 <div class="note">This is general information, not personal medical advice. Always follow your doctor's or pharmacist's instructions and read the leaflet that comes with your medicine. Medicines and doses can differ between products and people.</div>
@@ -447,7 +448,7 @@ def list_page(d):
 <h1>{esc(name)}</h1>
 <p class="lead">Search for pharmacies near you that have {esc(name)}.</p>
 {rx}
-<p><a class="btn" href="/?q={urllib.parse.quote(name)}">Find {esc(name)}</a></p>
+<p><a class="btn" href="/?q={urllib.parse.quote(name)}">Find {esc(name)}</a> <a class="btn" href="/buy/">Order medicines</a></p>
 {listed}
 <div class="note">Stock can change, so please confirm with the pharmacy. Ask a doctor or pharmacist before using any medicine.</div>"""
     jsonld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
