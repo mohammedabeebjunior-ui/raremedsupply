@@ -1,0 +1,153 @@
+name,brand,strength,dose,rx_required
+Abiraterone,null,250mg,,true
+Adalimumab,null,40mg/0.4mL,,true
+Adapalene,Adiff,0.1% w/w,Aqueous gel,false
+Ampicillin + Sulbactam,Ampiget-S,1.5g,Injection,true
+Anastrozole,null,1mg,,true
+Anti-D immunoglobulin,null,300mcg,,true
+Apalutamide,Apabuzz,60mg,Tablets,true
+Apixaban,Apiedge 5,5mg,Tablets,true
+Apixaban,Apiedge 2.5,2.5mg,Tablets,true
+Azacitidine,Azadine,100mg,Injection,true
+Azathioprine,null,50mg,,true
+Azelaic Acid,Azecid-20,20% w/w,Cream,false
+Azelastine + Fluticasone,Flutiheal AZ NF,,Nasal spray,true
+Azithromycin,Azitoss 500,500mg,Injection,true
+Bevacizumab,null,100mg/4mL,,true
+Bicalutamide,null,50mg,,true
+Bortezomib,null,3.5mg/vial,,true
+Bupropion,Buproban-150,150mg,Extended-release tablets,true
+Capecitabine,Capetero-500,500mg,Tablets,true
+Carbimazole,Lee-Carbimazole-5,5mg,,true
+Caspofungin,Guficap,70mg,Injection (IV infusion),true
+Cilostazol,Ciloze-50,50mg,Tablets,true
+Clindamycin,Clinol 300,300mg,Injection,true
+Colistimethate Sodium,Coly-Monas,4.5 MIU,Injection,true
+Conventional Amphotericin B,Amfocare,50mg,Injection,true
+Cyclosporine,null,100mg,,true
+Cyclosporine eye drops,null,0.05%,,true
+Cytarabine,Biobin,100mg/mL,Injection,true
+Cytochrome C + Sodium Succinate + Adenosine + Nicotinamide,Phacovit,,Eye drops,true
+Dacarbazine,Dacsted 200,200mg,Injection,true
+Daclatasvir + Sofosbuvir,MyLivsure,60mg/400mg,Tablets,true
+Dactinomycin,Dacilon 0.5,0.5mg,Injection (IV),true
+Darbepoetin alfa,null,40mcg,,false
+Dasatinib,null,100mg,,true
+Daunorubicin,Dauneon,20mg,Injection (IV),true
+Denosumab,null,60mg/mL,,true
+Donepezil,Donfox-5,5mg,Tablets,true
+Donepezil,Donfox-10,10mg,Tablets,true
+Eculizumab,null,300mg/30mL,,true
+Enzalutamide,null,40mg,,true
+Enzalutamide,Glenza 160,160mg,,true
+Enzalutamide,Indenza-160,160mg,Tablets,true
+Epirubicin,Epichlor 50,50mg,Injection,true
+Eplerenone,Epletus-25,25mg,,true
+Epoetin alfa,null,4,,false
+Erlotinib,null,150mg,,true
+Etamsylate,Dicynone,250mg/2mL,Injection (IM/IV),true
+Everolimus,null,,,true
+Everolimus,null,10mg,,true
+Evolocumab,null,140mg/mL,,true
+Exemestane,null,25mg,,true
+Fluorouracil,5 FU-GLS 500,500mg/10mL,Injection (IV),true
+Fluticasone Propionate,Flosooth,50mcg/spray,Nasal spray,false
+Gefitinib,null,250mg,,true
+Gemcitabine,Gemchem 1000,1000mg,Injection,true
+Glycopyrrolate,Glycolate 2,2mg,Tablets,true
+Goserelin,Zoladex LA,10.8mg,,true
+Goserelin,null,3.6mg,,true
+Hepacare Plus (Ayurvedic liver product),Hepacare Plus,1000mg,,false
+Hepatitis B immunoglobulin,null,200 IU/mL,,true
+Hepatitis B Immunoglobulin,HepaRel,100 IU/mL,Injection (IM),true
+Homatropine,Adromat,,Eye drops,true
+"HPV Quadrivalent Vaccine (6, 11, 16, 18)",Gardasil,,Vaccine,true
+Hyaluronidase,Hinex,1500 units,Injection (IM/SC),true
+Hydroxyurea,Hydroford-500,500mg,Capsules,true
+Imatinib,Imatinate 400,400mg,Capsules,true
+Imiquimod,Imiquad,5% w/w,Cream,true
+Indapamide SR + Amlodipine,Natrilam,1.5mg/10mg,Tablets,true
+Infliximab,null,100mg/vial,,true
+Interferon Alfa-2b,ReliFeron,3 MIU/0.5mL,Injection (SC/IM),true
+Interferon beta-1a,null,30mcg/0.5mL,,true
+Ivabradine,Ivasmart 7.5,7.5mg,Tablets,true
+Ivabradine,Ivasmart 5,5mg,Tablets,true
+Ivermectin,Iverjohn,1% w/w,Cream,true
+Lapatinib,null,250mg,,true
+Lenalidomide,null,25mg,,true
+Letrozole,Femaford-2.5,2.5mg,Tablets,true
+Letrozole (fertility use),null,2.5mg,,true
+Leuprorelin,null,3.75mg,,true
+Levodopa + Carbidopa,Tidomet Forte,250mg/25mg,Tablets,true
+Linezolid,Linmit,600mg/300mL,IV infusion,true
+Liposomal Amphotericin B,Amphonex,50mg,Injection,true
+Mercaptopurine,null,50mg,,true
+Mesalamine,Mesafox-500,500mg,Prolonged-release tablets,true
+Methotrexate,Metyra 1000,1000mg/40mL,Injection,true
+Methotrexate,Leetrexate-5,5mg,Tablets,true
+Methotrexate,Leetrexate-2.5,2.5mg,Tablets,true
+Methylprednisolone,Johnlee MPD-4,4mg,Tablets,true
+Methylprednisolone,Johnlee MPD-8,8mg,,true
+Micronised Progesterone,Gestheal 200,200mg,Soft gelatin capsules,true
+Midodrine,Midovince-2.5,2.5mg,Tablets,true
+Minoxidil,Minodil 5,5%,Topical solution,false
+Mitomycin,Mitomycin 10,10mg,Injection,true
+Mitomycin,Mitomycin 40,40mg,Injection,true
+Montelukast + Levocetirizine,Moncrew-L,,,true
+Mycophenolate Mofetil,Mofecon 500,500mg,Tablets,true
+Mycophenolic Acid,Mofecon-S 360,360mg,Delayed-release tablets,true
+Naloxone,American Nalopid,0.4mg/mL,Injection,true
+Natamycin,Natamet,5% w/v,Eye drops,true
+Nefopam,Nefam,20mg/mL,Injection,true
+Nifedipine + Lidocaine,Anobliss,,Cream,true
+Nilotinib,null,150mg,,true
+Nintedanib,Nindanib 150,150mg,Soft gelatin capsules,true
+Octreotide,null,100mcg/mL,,true
+Olaparib,Bracaloc,150mg,Tablets,true
+Omalizumab,null,150mg/vial,,true
+Ondansetron,Onford-4,4mg,,true
+Oxymetazoline,Oxozolin PD,0.025% w/v,Nasal decongestant,false
+Paclitaxel,Mediotax,300mg/50mL,IV infusion,true
+Palbociclib,Palbobuzz 100,100mg,,true
+Palbociclib,Palnat 125,125mg,,true
+Penicillamine,Penicitin,250mg,Capsules,true
+Pentoxifylline,Pexoline PR 400,400mg,Prolonged-release tablets,true
+Phenytoin Sodium,Eptocan,100mg/2mL,Injection,true
+Pilex Forte (Ayurvedic anorectal preparation),Pilex Forte,,Ointment,false
+Piperacillin + Tazobactam,Tazira Lyo,4g/500mg,Injection (IV),true
+Pramipexole,Pramistar-0.5,0.5mg,,true
+Rabeprazole,R-mac 20,20mg,Injection,true
+Rabies immunoglobulin,null,150 IU/mL,,true
+Ranibizumab,null,10mg/mL,,true
+Ribociclib,Kryxana,200mg,,true
+Ribociclib (Valamor),null,200mg tablets,,true
+Rituximab,null,100mg/10mL,,true
+Rituximab,Mabtas 500,500mg/50mL,IV infusion,true
+Rituximab,Maball 500,500mg/50mL,Injection,true
+Semaglutide,Rybelsus,7mg,Tablets,true
+Sirolimus,Rapacan 1,1mg,Tablets,true
+Slimtop 120 (ingredient not confirmed),Slimtop 120,,,true
+Sofosbuvir,MyHep,400mg,Tablets,true
+Somatropin,null,5mg/vial,,true
+Sorafenib,Soratib,200mg,Tablets,true
+Sunitinib,null,50mg,,true
+Tacrolimus,Tacrolius,0.1% w/w,Ointment,true
+Tacrolimus,null,1mg,,true
+Tamoxifen,Tamojas 20,20mg,Tablets,true
+Temozolomide,null,100mg,,true
+Tetanus immunoglobulin,null,250 IU/mL,,true
+Thalidomide,null,100mg,,true
+Tirzepatide,Mounjaro KwikPen,2.5mg/0.6mL,Prefilled pen,true
+Tirzepatide,Mounjaro KwikPen,5mg/0.6mL,Prefilled pen,true
+Tirzepatide,Mounjaro KwikPen,10mg/0.6mL,Prefilled pen,true
+Tirzepatide,Mounjaro KwikPen,7.5mg/0.6mL,Prefilled pen,true
+Tirzepatide,Mounjaro KwikPen,15mg/0.6mL,Prefilled pen,true
+Tirzepatide,Mounjaro KwikPen,12.5mg/0.6mL,Prefilled pen,true
+Tocilizumab,null,162mg/0.9mL,,true
+Trastuzumab,null,150mg/vial,,true
+Tretinoin,Tretiheal All-Tra 10,,Soft gelatin capsules,true
+Triamcinolone Acetonide,C-CORT,40mg/mL,Injection (IM),true
+Vancomycin,Vanco-CP,1g,Injection (slow IV),true
+Vanlid (ingredient to be confirmed),Vanlid,250mg,Capsules,true
+Vinorelbine,Vinoryla 50,50mg/5mL,Injection (IV only),true
+Voriconazole,Vorinz 200,200mg,Tablets,true
