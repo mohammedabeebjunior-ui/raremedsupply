@@ -348,6 +348,7 @@ def drug_page(d, related):
 <h1>{esc(name)}: how to take it safely</h1>
 {f'<p class="lead">{esc(brands)}</p>' if brands else ""}
 {reviewed}
+{order_card(name) if d.get("_rx") else ""}
 {sec("What it is for", d.get("used_for"))}
 {sec("How to take it", d.get("how_to_take"))}
 {sec("When to take it", d.get("when_to_take"))}
@@ -357,7 +358,7 @@ def drug_page(d, related):
 {sec("Get help if", d.get("seek_help"), "help")}
 <div class="cta">
 <a class="btn" href="/?q={q}">Find pharmacies near you that have {esc(name)}</a>
-<a class="btn alt" href="/buy/">Order medicines</a>
+{"" if d.get("_rx") else '<a class="btn alt" href="/buy/">Order medicines</a>'}
 <a class="btn alt" href="/?talk=1">Talk to a pharmacist</a>
 </div>
 <div class="note">This is general information, not personal medical advice. Always follow your doctor's or pharmacist's instructions and read the leaflet that comes with your medicine. Medicines and doses can differ between products and people.</div>
@@ -432,6 +433,14 @@ def read_drug_list():
     return list(out.values())
 
 
+def order_card(name):
+    return ('<a href="/?order=%s" style="display:block;background:linear-gradient(135deg,#1d4ed8,#0ea5e9);color:#fff;'
+            'text-decoration:none;border-radius:16px;padding:22px 20px;margin:16px 0">'
+            '<strong style="display:block;font-size:22px">Order with a prescription &rarr;</strong>'
+            '<span style="display:block;margin-top:6px">Tap to order %s. Have your prescription ready.</span></a>'
+            % (urllib.parse.quote(name), esc(name)))
+
+
 def list_page(d):
     name = d["name"]
     url = f"{SITE}/drugs/{d['_slug']}/"
@@ -448,7 +457,8 @@ def list_page(d):
 <h1>{esc(name)}</h1>
 <p class="lead">Search for pharmacies near you that have {esc(name)}.</p>
 {rx}
-<p><a class="btn" href="/?q={urllib.parse.quote(name)}">Find {esc(name)}</a> <a class="btn" href="/buy/">Order medicines</a></p>
+{order_card(name) if d["rx"] else ""}
+<p><a class="btn" href="/?q={urllib.parse.quote(name)}">Find {esc(name)}</a>{"" if d["rx"] else ' <a class="btn" href="/buy/">Order medicines</a>'}</p>
 {listed}
 <div class="note">Stock can change, so please confirm with the pharmacy. Ask a doctor or pharmacist before using any medicine.</div>"""
     jsonld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
@@ -611,6 +621,9 @@ def main():
                 slug = "%s-%d" % (base, i); i += 1
             seen[slug] = d
             d["_slug"] = slug
+        rx_names = {d["_slug"] for d in listed if d["rx"]}
+        for d in drugs:
+            d["_rx"] = d["_slug"] in rx_names or "prescription medicine" in str(d.get("how_to_take")).lower()
         # a full guide takes the place of the simple list page for the same medicine
         listed = [d for d in listed if d["_slug"] not in seen]
         if DRUG_DIR.exists():
