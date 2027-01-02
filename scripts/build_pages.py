@@ -15,6 +15,7 @@ Test offline:  python scripts/build_pages.py --json sample.json [--drugs-json dr
 No secrets needed: it reads the public Supabase URL / anon key from index.html
 (the same ones the website already uses; the table is publicly readable).
 """
+import csv
 import html
 import json
 import re
@@ -30,6 +31,10 @@ SITE = "https://raremedsupply.com.ng"
 MIN_PHARMACIES = 5          # states with fewer pharmacies don't get a page (avoids thin pages)
 OUT_DIR = ROOT / "pharmacies"
 DRUG_DIR = ROOT / "drugs"
+DRUG_CSV = ROOT / "data" / "drugs.csv"
+LIST_CATEGORY = "More medicines (A-Z)"
+# marked rx_required=false in the list, but these are prescription medicines
+FORCE_RX = {"darbepoetin alfa", "epoetin alfa"}
 
 INDEX = (ROOT / "index.html").read_text(encoding="utf-8")
 
@@ -93,7 +98,7 @@ def fetch_drugs():
                 batch = json.loads(r.read().decode("utf-8"))
         except Exception as e:
             print("WARNING: could not read drug_info (%r). Skipping drug pages." % (e,))
-            return []
+            return None
         rows += batch
         if len(batch) < 1000:
             return rows
@@ -380,20 +385,76 @@ def drugs_hub(drugs):
             for x in sorted(cats[c], key=lambda x: x["name"].lower()))
         blocks.append(f'<div class="grp"><h2>{esc(c)} ({len(cats[c])})</h2><ul class="alist">{links}</ul></div>')
     body = f"""<nav class="crumbs"><a href="/">Home</a> &rsaquo; Medicine guides</nav>
-<h1>Medicine guides: how to take common medicines safely</h1>
-<p class="lead">{len(drugs)} medicines explained in plain language: how to take them, when, with what, what to avoid, and when to get help.</p>
+<h1>Medicines and medicine guides</h1>
+<p class="lead">{len(drugs)} medicines. Find a pharmacy, and read plain-language guides where available.</p>
 <input class="filter" id="f" type="search" placeholder="Filter by name, e.g. Paracetamol" aria-label="Filter medicines">
 <div id="list">{"".join(blocks)}</div>
 <div class="note">This is general information, not personal medical advice. Always follow your doctor's or pharmacist's instructions.</div>
 <script>(function(){{var f=document.getElementById('f');f.addEventListener('input',function(){{var q=f.value.toLowerCase().trim();document.querySelectorAll('#list li').forEach(function(li){{li.style.display=(!q||li.getAttribute('data-n').indexOf(q)>-1)?'':'none';}});document.querySelectorAll('#list .grp').forEach(function(g){{var any=Array.prototype.some.call(g.querySelectorAll('li'),function(li){{return li.style.display!=='none';}});g.style.display=any?'':'none';}});}});}})();</script>"""
-    title = "Medicine Guides: How to Take Common Medicines Safely | RareMed Supply"
-    desc = f"{len(drugs)} medicine guides in plain language: how to take them, when, with what, what to avoid and when to get help. From RareMed Supply."
+    title = "Medicines and Medicine Guides in Nigeria | RareMed Supply"
+    desc = f"{len(drugs)} medicines on RareMed Supply. Find a pharmacy and read plain-language guides where available."
     jsonld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
         {"@type": "ListItem", "position": 2, "name": "Medicine guides", "item": url}]}
     extra = ".grp h2{margin-top:26px}.alist{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.alist a{display:block;background:#fff;border:1px solid var(--g200);border-radius:12px;padding:10px 13px;text-decoration:none;font-weight:600;color:var(--navy)}.filter{width:100%;padding:13px 14px;border:2px solid var(--g200);border-radius:12px;font:inherit;font-size:16px;margin:8px 0 6px}"
     out = page(title, desc, url, body, jsonld)
     return out.replace("<style>" + CSS + "</style>", "<style>" + CSS + extra + "</style>")
+
+
+def read_drug_list():
+    """One entry per medicine name from data/drugs.csv."""
+    if not DRUG_CSV.exists():
+        print("WARNING: %s not found, so no pages were built from the drug list." % DRUG_CSV)
+        return []
+    out = {}
+    with DRUG_CSV.open(encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            r = {k: (v or "").strip() for k, v in r.items()}
+            name = re.sub(r"\s*\((fertility use|Valamor)\)", "", r["name"])
+            # unidentified products are not published
+            if not name or "confirmed" in name.lower():
+                continue
+            slug = slugify(name)
+            d = out.setdefault(slug, {"name": name, "_slug": slug, "category": LIST_CATEGORY,
+                                      "rx": False, "products": []})
+            rx = r["rx_required"].lower() != "false" or name.lower() in FORCE_RX
+            d["rx"] = d["rx"] or rx
+            strength = r["strength"]
+            if strength.replace(".", "").isdigit():   # a number with no unit is not shown
+                strength = ""
+            # brand names are shown only for non-prescription medicines
+            item = (strength, r["dose"], "" if rx else r["brand"])
+            if any(item) and item not in d["products"]:
+                d["products"].append(item)
+    for d in out.values():
+        d["brand_names"] = ", ".join(sorted({b for _, _, b in d["products"] if b}))
+    return list(out.values())
+
+
+def list_page(d):
+    name = d["name"]
+    url = f"{SITE}/drugs/{d['_slug']}/"
+    title = f"{name} in Nigeria: Find a Pharmacy | RareMed Supply"
+    if len(title) > 66:
+        title = f"{name} | RareMed Supply"
+    strengths = ", ".join(dict.fromkeys(s for s, _, _ in d["products"] if s))
+    desc = f"Looking for {name}{' (' + strengths + ')' if strengths else ''} in Nigeria? Search pharmacies on RareMed Supply."
+    items = "".join('<li class="ph">%s</li>' % esc(" - ".join(x for x in (b, s, f) if x))
+                    for s, f, b in d["products"])
+    listed = f'<h2>Listed strengths and forms</h2><ul class="list">{items}</ul>' if items else ""
+    rx = "<p><b>Prescription needed.</b> Take this medicine only as your doctor directs.</p>" if d["rx"] else ""
+    body = f"""<nav class="crumbs"><a href="/">Home</a> &rsaquo; <a href="/drugs/">Medicines</a> &rsaquo; {esc(name)}</nav>
+<h1>{esc(name)}</h1>
+<p class="lead">Search for pharmacies near you that have {esc(name)}.</p>
+{rx}
+<p><a class="btn" href="/?q={urllib.parse.quote(name)}">Find {esc(name)}</a></p>
+{listed}
+<div class="note">Stock can change, so please confirm with the pharmacy. Ask a doctor or pharmacist before using any medicine.</div>"""
+    jsonld = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Home", "item": SITE + "/"},
+        {"@type": "ListItem", "position": 2, "name": "Medicines", "item": SITE + "/drugs/"},
+        {"@type": "ListItem", "position": 3, "name": name, "item": url}]}
+    return page(title, desc, url, body, jsonld)
 
 
 def write_sitemap(entries):
@@ -532,8 +593,15 @@ def main():
         drugs = json.loads(Path(sys.argv[sys.argv.index("--drugs-json") + 1]).read_text(encoding="utf-8"))
     else:
         drugs = fetch_drugs()
+    if drugs is None:
+        print("ERROR: stopping so that existing medicine guides are not overwritten.")
+        sys.exit(1)
     drugs = [d for d in drugs if d.get("name") and d.get("category") and d.get("how_to_take")]
-    if drugs:
+    if not drugs and DRUG_DIR.exists():
+        print("ERROR: Supabase returned no guides. Stopping so that existing drug pages are not deleted.")
+        sys.exit(1)
+    listed = read_drug_list()
+    if drugs or listed:
         seen = {}
         for d in drugs:
             base = slugify(d["name"]) or "medicine"
@@ -542,6 +610,8 @@ def main():
                 slug = "%s-%d" % (base, i); i += 1
             seen[slug] = d
             d["_slug"] = slug
+        # a full guide takes the place of the simple list page for the same medicine
+        listed = [d for d in listed if d["_slug"] not in seen]
         if DRUG_DIR.exists():
             shutil.rmtree(DRUG_DIR)
         DRUG_DIR.mkdir(parents=True)
@@ -554,12 +624,16 @@ def main():
             (DRUG_DIR / d["_slug"]).mkdir(parents=True, exist_ok=True)
             (DRUG_DIR / d["_slug"] / "index.html").write_text(drug_page(d, related), encoding="utf-8")
             dsm.append((f"{SITE}/drugs/{d['_slug']}/", (d.get("updated_at") or "")[:10] or None, "0.7"))
-        (DRUG_DIR / "index.html").write_text(drugs_hub(drugs), encoding="utf-8")
+        for d in listed:
+            (DRUG_DIR / d["_slug"]).mkdir(parents=True, exist_ok=True)
+            (DRUG_DIR / d["_slug"] / "index.html").write_text(list_page(d), encoding="utf-8")
+            dsm.append((f"{SITE}/drugs/{d['_slug']}/", None, "0.6"))
+        (DRUG_DIR / "index.html").write_text(drugs_hub(drugs + listed), encoding="utf-8")
         dlast = max((e[1] or "" for e in dsm), default="") or None
         sitemap_entries += [(f"{SITE}/drugs/", dlast, "0.9")] + dsm
-        print("Built medicine hub + %d medicine pages." % len(drugs))
+        print("Built medicine hub + %d guide pages + %d list pages." % (len(drugs), len(listed)))
     else:
-        print("No published drug_info entries, so no medicine pages were built.")
+        print("No guides or drug list, so no medicine pages were built.")
     if "--shop-json" in sys.argv:
         shop, info = json.loads(Path(sys.argv[sys.argv.index("--shop-json") + 1]).read_text(encoding="utf-8"))
     else:
