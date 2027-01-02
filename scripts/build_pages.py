@@ -412,6 +412,85 @@ def write_sitemap(entries):
     old.write_text("\n".join(xml), encoding="utf-8")
 
 
+# ---------------------------------------------------------------- order pages
+def api(path, data=None):
+    req = urllib.request.Request(SUPABASE_URL + "/rest/v1/" + path, data=data, headers={
+        "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY,
+        "Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (compatible; RareMedPageBuilder/1.0)"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_shop():
+    try:
+        rows, start = [], 0
+        while True:
+            batch = api("shop_products?select=id,name,strength,category,price,in_stock,rx_required&active=eq.true&order=id&limit=1000&offset=%d" % start)
+            rows += batch
+            if len(batch) < 1000:
+                break
+            start += 1000
+    except Exception as e:
+        print("WARNING: could not read shop_products (%r). Skipping order pages." % (e,))
+        return None, []
+    try:
+        info = api("rpc/drug_descriptions", b"{}")
+    except Exception as e:
+        print("WARNING: no descriptions (%r)." % (e,))
+        info = []
+    return rows, info
+
+
+def build_buy(rows, info):
+    """One page per non-prescription product that is on sale. Returns sitemap entries."""
+    by_id = {str(i.get("shop_id")): i for i in info if i.get("shop_id") is not None}
+    by_name = {(i.get("name") or "").lower(): i for i in info}
+    items = {}
+    for r in rows:
+        # prescription-only medicines must not be advertised to the public
+        if r.get("rx_required") is not False or not r.get("in_stock") or not float(r.get("price") or 0) > 0:
+            continue
+        hit = by_id.get(str(r["id"])) or by_name.get((r.get("name") or "").lower()) or {}
+        name = hit.get("name") or r.get("name") or ""
+        label = (name + " " + (r.get("strength") or "")).strip()
+        slug = slugify(label)
+        if slug and slug not in items:
+            items[slug] = (label, r, hit.get("description") or "")
+
+    buy = ROOT / "buy"
+    if buy.exists():
+        shutil.rmtree(buy)
+    buy.mkdir()
+    entries, links = [(SITE + "/buy/", None, "0.9")], []
+    for slug, (label, r, text) in sorted(items.items()):
+        url = f"{SITE}/buy/{slug}/"
+        order = "/?order=" + urllib.parse.quote(r.get("name") or "")
+        desc = f"Order {label} on RareMed Supply. {text}"[:300]
+        body = f"""<nav class="crumbs"><a href="/">Home</a> &rsaquo; <a href="/buy/">Order medicines</a></nav>
+<h1>Order {esc(label)}</h1>
+<p class="lead">{esc(text)}</p>
+<p>{esc(r.get("category"))}</p>
+<p><a class="btn" href="{esc(order)}">Order now</a></p>
+<div class="note">Price and availability are shown when you order. Read the leaflet and ask a pharmacist before use.</div>"""
+        jsonld = {"@context": "https://schema.org", "@type": "WebPage", "name": "Order " + label, "url": url}
+        (buy / slug).mkdir()
+        (buy / slug / "index.html").write_text(page(f"Order {label} | RareMed Supply", desc, url, body, jsonld), encoding="utf-8")
+        entries.append((url, None, "0.8"))
+        links.append(f'<a href="/buy/{slug}/">{esc(label)}</a>')
+
+    classes = sorted({r.get("category") for r in rows if r.get("rx_required") and r.get("category")})
+    extra = ""
+    if classes:
+        extra = "<h2>Prescription medicine classes</h2><p>%s</p><p><a href=\"/?order=+\">Order with your prescription</a></p>" % esc(", ".join(classes))
+    body = f"""<h1>Order medicines online</h1>
+<div class="grid">{"".join(links)}</div>{extra}"""
+    jsonld = {"@context": "https://schema.org", "@type": "WebPage", "name": "Order medicines", "url": SITE + "/buy/"}
+    (buy / "index.html").write_text(page("Order Medicines Online in Nigeria | RareMed Supply",
+        "Order medicines on RareMed Supply.", SITE + "/buy/", body, jsonld), encoding="utf-8")
+    print("Built %d order pages." % len(items))
+    return entries
+
+
 # ---------------------------------------------------------------- main
 def main():
     if "--json" in sys.argv:
@@ -481,6 +560,12 @@ def main():
         print("Built medicine hub + %d medicine pages." % len(drugs))
     else:
         print("No published drug_info entries, so no medicine pages were built.")
+    if "--shop-json" in sys.argv:
+        shop, info = json.loads(Path(sys.argv[sys.argv.index("--shop-json") + 1]).read_text(encoding="utf-8"))
+    else:
+        shop, info = fetch_shop()
+    if shop is not None:
+        sitemap_entries += build_buy(shop, info)
     write_sitemap(sitemap_entries)
 
 
